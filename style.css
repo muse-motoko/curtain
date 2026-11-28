@@ -3,11 +3,12 @@ html, body { margin: 0; height: 100%; height: 100dvh; background: #000; color: #
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; display: block;
   touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
 #scene:active { cursor: grabbing; }
-.caption { position: fixed; left: 0; right: 0; bottom: 6vh; bottom: max(6dvh, env(safe-area-inset-bottom)); text-align: center; padding: 0 1rem;
+.bottom { position: fixed; left: 0; right: 0; bottom: 6vh; bottom: max(6dvh, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 1rem; pointer-events: none; }
+.caption { text-align: center; padding: 0 1rem;
   pointer-events: none; text-shadow: 0 0 8px #000; }
 .caption h1 { margin: 0 0 .4em; font-size: clamp(1.2rem, 4vw, 2rem); font-weight: normal; letter-spacing: .15em; }
 .caption p { margin: 0; font-size: clamp(.8rem, 2.5vw, 1rem); opacity: .75; text-wrap: balance; }
-/* 句ごとまとまりを保ち、折り返すときは句の位置で改行する（1文字だけ残らない） */
+/* 句ごとにまとまりを保ち、折り返すときは句点の位置で改行する（1文字だけ残らない） */
 .caption p span { display: inline-block; }
 .wind { position: fixed; top: 1rem; right: 1rem; display: flex; align-items: center; gap: .6rem;
   padding: .4rem .8rem; background: rgba(0,0,0,.35); border-radius: 999px; font-size: .9rem; }
@@ -19,11 +20,19 @@ html, body { margin: 0; height: 100%; height: 100dvh; background: #000; color: #
 .toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); padding: .5rem 1rem; border-radius: 999px;
   background: rgba(0,0,0,.6); font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .3s; }
 .toast.show { opacity: 1; }
+/* カーテンの種類：キャプションの上に横並び（狭い幅では折り返す） */
+.curtain-picker { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; padding: 0 .8rem; box-sizing: border-box; }
+.curtain-picker button { font: inherit; font-size: .8rem; color: inherit; background: rgba(0,0,0,.35); border: 1px solid transparent;
+  border-radius: 999px; padding: .3rem .75rem; cursor: pointer; white-space: nowrap; }
+.curtain-picker button:hover, .curtain-picker button:focus-visible { background: rgba(0,0,0,.55); outline: 1px solid #e8e4dc; }
+.curtain-picker button[aria-checked="true"] { background: rgba(232,228,220,.9); color: #1a1a1f; }
 /* 撮影モード：絵以外をすべて消す（Esc・ダブルタップで戻る） */
-body.shoot .wind, body.shoot .caption, body.shoot .tools, body.shoot .toast { display: none; }
+body.shoot .wind, body.shoot .bottom, body.shoot .tools, body.shoot .toast { display: none; }
 body.shoot #scene { cursor: none; }
 @media (max-aspect-ratio: 1/1) {
   .wind { top: max(.6rem, env(safe-area-inset-top)); right: .6rem; }
   .wind input { width: 7rem; }
+  .curtain-picker { gap: .3rem; }
+  .curtain-picker button { font-size: .75rem; padding: .25rem .6rem; }
   .tools { left: .6rem; top: max(.6rem, env(safe-area-inset-top)); }
 }

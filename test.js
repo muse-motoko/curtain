@@ -8,6 +8,7 @@ import { clampDpr, computeSize, stepDelta, MAX_DPR,
   clothSway, lightDirection, SHAFT, shaftQuad, shaftAlpha, dustSeeds, dustPosition, inBeam, dustGlow,
   CAMERA, fitCamera, cameraDrift, dragToAngles, smoothTo, orbitPosition,
   MAX_DT, QUALITY_LEVELS, clampQuality, curtainFor, createQualityMonitor,
+  CURTAIN_PRESETS, DEFAULT_CURTAIN_ID, curtainPreset,
   TIME_NAMES, SHARE_DEFAULT, timeName, shareText, captureFilename, chooseShareMethod } from './js/logic.js';
 
 let pass = 0;
@@ -259,5 +260,25 @@ t('monitor: 遅いままなら最低段階まで下がり、それ以上は下�
 t('monitor: 起動直後は様子見', () => { const m = createQualityMonitor(); let r = null; for (let i = 0; i < 15; i++) r = m.frame(1 / 10) ?? r; assert.equal(r, null); });
 t('monitor: 不正な dt は無視', () => { const m = createQualityMonitor(); assert.equal(m.frame(NaN), null); assert.equal(m.frame(-1), null); });
 t('monitor: reset 後は様子見に戻る', () => { const m = createQualityMonitor({ warmupSec: 0 }); m.reset(); let r = null; for (let i = 0; i < 20; i++) r = m.frame(1 / 10) ?? r; assert.equal(r, null); });
+
+// ---- カーテンの種類 ----
+t('CURTAIN_PRESETS: 6 種', () => assert.equal(CURTAIN_PRESETS.length, 6));
+t('CURTAIN_PRESETS: id・名前が重複しない', () => { assert.equal(new Set(CURTAIN_PRESETS.map((p) => p.id)).size, 6); assert.equal(new Set(CURTAIN_PRESETS.map((p) => p.name)).size, 6); });
+t('CURTAIN_PRESETS: 指定の 6 種が揃う', () => assert.deepEqual(CURTAIN_PRESETS.map((p) => p.name), ['花柄レース', 'ドットレース', 'ストライプ', 'チェック', '無地シアー', 'リネン風']));
+t('CURTAIN_PRESETS: 既定は花柄レースで先頭', () => { assert.equal(DEFAULT_CURTAIN_ID, 'floral'); assert.equal(CURTAIN_PRESETS[0].id, 'floral'); });
+t('CURTAIN_PRESETS: 柄が互いに異なる', () => assert.equal(new Set(CURTAIN_PRESETS.map((p) => p.pattern)).size, 6));
+t('CURTAIN_PRESETS: 値が妥当な範囲', () => { for (const p of CURTAIN_PRESETS) {
+  assert.ok(p.ground >= 0 && p.ground <= 1); assert.ok(p.opacity > 0 && p.opacity <= 1); assert.ok(p.trans >= 0 && p.trans <= 2);
+  assert.ok(p.shadowCut > 0 && p.shadowCut < 1); assert.equal(p.repeat.length, 2); assert.ok(p.repeat.every((r) => r >= 1));
+  assert.equal(p.transColor.length, 3); assert.ok(Number.isInteger(p.color)); } });
+const byId = (id) => curtainPreset(id);
+t('無地シアーは最も薄い（不透明度が最小）', () => { for (const p of CURTAIN_PRESETS) if (p.id !== 'sheer') assert.ok(byId('sheer').opacity < p.opacity); });
+t('無地シアーは真っ白', () => assert.equal(byId('sheer').color, 0xffffff));
+t('リネン風は生成り色で、透けが最も弱く、最も厚手', () => {
+  for (const p of CURTAIN_PRESETS) if (p.id !== 'linen') { assert.ok(byId('linen').trans < p.trans); assert.ok(byId('linen').ground > p.ground); }
+  const c = byId('linen').color; const r = c >> 16, g = (c >> 8) & 255, b = c & 255; assert.ok(r > g && g > b); });
+t('色味が 6 種とも異なる', () => assert.equal(new Set(CURTAIN_PRESETS.map((p) => p.color)).size, 6));
+t('curtainPreset: id で引ける', () => { for (const p of CURTAIN_PRESETS) assert.equal(curtainPreset(p.id), p); });
+t('curtainPreset: 不明な id・未指定は花柄レース', () => { assert.equal(curtainPreset('zzz').id, 'floral'); assert.equal(curtainPreset().id, 'floral'); assert.equal(curtainPreset(null).id, 'floral'); });
 
 console.log(`\n${pass} tests passed`);

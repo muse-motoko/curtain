@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カーテンと風と光</title>
+<meta name="description" content="風が来るたび、光が揺れる。窓辺のカーテンを、ただ眺める。">
+<meta property="og:title" content="カーテンと風と光">
+<meta property="og:description" content="風が来るたび、光が揺れる。窓辺のカーテンを、ただ眺める。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://muse-motoko.github.io/curtain/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<label class="wind">風<input type="range" id="wind" min="0" max="2" step="0.05" value="1" aria-label="風の強さ"></label>
+<div class="caption">
+<h1>カーテンと風と光</h1>
+<p><span>風が来るたび、光が揺れる。</span><span>窓辺のカーテンを、ただ眺める。</span></p>
+</div>
+<div class="tools" id="tools">
+<button type="button" id="btn-shoot" aria-label="撮影モード（UI を隠す）">撮影</button>
+<button type="button" id="btn-save" aria-label="画像を保存">保存</button>
+<button type="button" id="btn-share" aria-label="シェア">シェア</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

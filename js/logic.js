@@ -632,3 +632,22 @@ export function createQualityMonitor(opts = {}, levels = QUALITY_LEVELS) {
     reset() { elapsed = 0; frames = 0; wait = t.cooldownSec; },
   };
 }
+
+// ---- カーテンの種類（プリセット） ----
+// ground: 柄のすき間の濃さ（0=すっかり透ける〜1=ほぼ布）。opacity: 全体の不透明度。
+// trans: 光の透け（透過光）の強さの倍率。shadowCut: 影の抜けやすさ（大きいほど糸だけが影になる）。
+// color: 布の色。transColor: 透けた光の色味。repeat: テクスチャの繰り返し [横, 縦]。
+export const CURTAIN_PRESETS = [
+  { id: 'floral', name: '花柄レース', pattern: 'floral', color: 0xfaf6ee, transColor: [1.0, 0.93, 0.8], ground: 0.16, opacity: 0.95, trans: 1.0, shadowCut: 0.4, repeat: [4, 5] },
+  { id: 'dot', name: 'ドットレース', pattern: 'dot', color: 0xf4f7fb, transColor: [0.95, 0.97, 1.0], ground: 0.12, opacity: 0.9, trans: 1.1, shadowCut: 0.45, repeat: [5, 6] },
+  { id: 'stripe', name: 'ストライプ', pattern: 'stripe', color: 0xe9efe6, transColor: [0.88, 1.0, 0.88], ground: 0.1, opacity: 0.92, trans: 0.9, shadowCut: 0.5, repeat: [4, 2] },
+  { id: 'check', name: 'チェック', pattern: 'check', color: 0xf3e6e1, transColor: [1.0, 0.86, 0.82], ground: 0.2, opacity: 0.95, trans: 0.85, shadowCut: 0.4, repeat: [3, 4] },
+  { id: 'sheer', name: '無地シアー', pattern: 'plain', color: 0xffffff, transColor: [1.0, 1.0, 1.0], ground: 0.38, opacity: 0.38, trans: 1.5, shadowCut: 0.2, repeat: [6, 7] },
+  { id: 'linen', name: 'リネン風', pattern: 'linen', color: 0xd9c7a3, transColor: [0.95, 0.8, 0.55], ground: 0.8, opacity: 1.0, trans: 0.35, shadowCut: 0.25, repeat: [5, 6] },
+];
+export const DEFAULT_CURTAIN_ID = 'floral';
+
+/** id からプリセットを返す。不明な id は既定（花柄レース）。 */
+export function curtainPreset(id) {
+  return CURTAIN_PRESETS.find((p) => p.id === id) ?? CURTAIN_PRESETS[0];
+}

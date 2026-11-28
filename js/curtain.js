@@ -1,13 +1,9 @@
 import * as THREE from 'three';
-import { CURTAIN, curtainFor, createCloth, stepCloth, accumulateSteps, hemOpacity, seededRandom } from './logic.js';
+import { CURTAIN, curtainFor, createCloth, stepCloth, accumulateSteps, hemOpacity, seededRandom, curtainPreset, DEFAULT_CURTAIN_ID } from './logic.js';
 
-/** レースの網目・花柄（アルファマップ。白＝糸、黒＝すき間）。継ぎ目なしのタイル。 */
-function makeLaceTexture(maxAnisotropy) {
-  const S = 512;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const g = c.getContext('2d');
-  g.fillStyle = '#2a2a2a'; // 薄い地（完全には透けない）
+/** 花柄レース：菱形の網目と花柄。 */
+function drawFloral(g, S, ground) {
+  g.fillStyle = ground; // 薄い地（完全には透けない）
   g.fillRect(0, 0, S, S);
   const wrap = (fn) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.save(); g.translate(ox, oy); fn(); g.restore(); } };
 
@@ -50,9 +46,78 @@ function makeLaceTexture(maxAnisotropy) {
   g.strokeStyle = '#d8d8d8'; g.lineWidth = 2.5;
   wrap(() => { g.beginPath(); g.moveTo(128, 128); g.bezierCurveTo(200, 230, 300, 250, 384, 384); g.stroke(); });
 
+}
+
+/** ドットレース：細かい網目に小さな水玉を半ドロップで並べる。 */
+function drawDot(g, S, ground) {
+  g.fillStyle = ground; g.fillRect(0, 0, S, S);
+  g.strokeStyle = '#6a6a6a'; g.lineWidth = 1;
+  for (let k = 0; k <= S; k += 8) {
+    g.beginPath(); g.moveTo(k, 0); g.lineTo(k, S); g.stroke();
+    g.beginPath(); g.moveTo(0, k); g.lineTo(S, k); g.stroke();
+  }
+  const n = 8, cell = S / n;
+  g.fillStyle = '#fff';
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = (i + (j % 2 ? 0.75 : 0.25)) * cell, y = (j + 0.5) * cell;
+    g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill();
+    if (x + 9 > S) { g.beginPath(); g.arc(x - S, y, 9, 0, Math.PI * 2); g.fill(); }
+  }
+}
+
+/** ストライプ：太い縦縞（糸が詰まる）と、ほぼ抜けた細縞を交互に。 */
+function drawStripe(g, S, ground) {
+  g.fillStyle = ground; g.fillRect(0, 0, S, S);
+  const n = 8, w = S / n;
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = '#f4f4f4'; g.fillRect(i * w, 0, w * 0.45, S);   // 太い縞
+    g.fillStyle = '#9a9a9a'; g.fillRect(i * w + w * 0.6, 0, w * 0.08, S); // 細い縞
+  }
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  for (let y = 0; y < S; y += 4) g.fillRect(0, y, S, 1); // 横糸の気配
+}
+
+/** チェック：縦横の帯が重なる格子。重なりは濃く、すき間は透ける。 */
+function drawCheck(g, S, ground) {
+  g.fillStyle = ground; g.fillRect(0, 0, S, S);
+  const n = 4, cell = S / n, band = cell * 0.3;
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = 'rgba(235,235,235,.75)'; g.fillRect(i * cell, 0, band, S);
+    g.fillStyle = 'rgba(235,235,235,.75)'; g.fillRect(0, i * cell, S, band);
+    g.fillStyle = '#9d9d9d'; g.fillRect(i * cell + cell * 0.55, 0, 3, S); g.fillRect(0, i * cell + cell * 0.55, S, 3);
+  }
+}
+
+/** 無地シアー：柄なし。ごく細かい織り目だけ。 */
+function drawPlain(g, S, ground) {
+  g.fillStyle = ground; g.fillRect(0, 0, S, S);
+  const rnd = seededRandom(5);
+  g.fillStyle = 'rgba(255,255,255,.18)';
+  for (let i = 0; i < 1500; i++) g.fillRect(rnd() * S, rnd() * S, 2, 1);
+}
+
+/** リネン風：太さの不揃いな糸の平織り。 */
+function drawLinen(g, S, ground) {
+  g.fillStyle = ground; g.fillRect(0, 0, S, S);
+  const rnd = seededRandom(23);
+  for (let y = 0; y < S; y += 3) { g.fillStyle = `rgba(255,255,255,${0.1 + rnd() * 0.25})`; g.fillRect(0, y, S, 1 + rnd() * 1.5); }
+  for (let x = 0; x < S; x += 3) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.2})`; g.fillRect(x, 0, 1 + rnd() * 1.5, S); }
+}
+
+const DRAWERS = { floral: drawFloral, dot: drawDot, stripe: drawStripe, check: drawCheck, plain: drawPlain, linen: drawLinen };
+
+/** 種類ごとのアルファマップ（白＝糸、黒＝すき間）。継ぎ目なしのタイル。 */
+function makePatternTexture(preset, maxAnisotropy) {
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const v = Math.round(preset.ground * 255);
+  DRAWERS[preset.pattern](g, S, `rgb(${v},${v},${v})`);
+
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 5);
+  tex.repeat.set(...preset.repeat);
   tex.generateMipmaps = true;                    // モアレ対策
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
@@ -109,16 +174,23 @@ export function buildCurtain(scene, renderer, level = 0) {
     geo.computeVertexNormals();
   }
 
-  const lace = makeLaceTexture(renderer.capabilities.getMaxAnisotropy());
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const textures = new Map(); // 種類ごとに初回だけ作って使い回す
+  const textureFor = (preset) => {
+    if (!textures.has(preset.pattern)) textures.set(preset.pattern, makePatternTexture(preset, maxAniso));
+    return textures.get(preset.pattern);
+  };
+  let preset = curtainPreset(DEFAULT_CURTAIN_ID);
+  const lace = textureFor(preset);
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xfaf6ee, roughness: 0.9, metalness: 0,
-    transparent: true, side: THREE.DoubleSide, alphaMap: lace, opacity: 0.95,
+    color: preset.color, roughness: 0.9, metalness: 0,
+    transparent: true, side: THREE.DoubleSide, alphaMap: lace, opacity: preset.opacity,
     depthWrite: false,
   });
   const uniforms = {
     uLightDir: { value: new THREE.Vector3(0, 0, -1) }, // 光の来る方向（ビュー空間・正規化）
     uTrans: { value: 1.2 },
-    uTransColor: { value: new THREE.Color(1.0, 0.93, 0.8) },
+    uTransColor: { value: new THREE.Color(...preset.transColor) },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -158,6 +230,20 @@ export function buildCurtain(scene, renderer, level = 0) {
   return {
     get cloth() { return cloth; },
     mesh,
+    get preset() { return preset; },
+    /** カーテンの種類を切り替える（リロード不要）。柄・色・透け感・影が変わる。 */
+    setPreset(id) {
+      preset = curtainPreset(id);
+      const tex = textureFor(preset);
+      mat.alphaMap = tex;
+      depthMat.alphaMap = tex;
+      depthMat.alphaTest = preset.shadowCut;
+      mat.color.setHex(preset.color);
+      mat.opacity = preset.opacity;
+      uniforms.uTransColor.value.setRGB(...preset.transColor);
+      mat.needsUpdate = true;
+      depthMat.needsUpdate = true;
+    },
     /** 品質段階を変える。布を新しい分割数で作り直す（形は静止状態から再開）。 */
     setQuality(lv) {
       const old = mesh.geometry;
@@ -179,7 +265,7 @@ export function buildCurtain(scene, renderer, level = 0) {
       dir.copy(sun.position).sub(sun.target.position).normalize()
         .transformDirection(camera.matrixWorldInverse);
       uniforms.uLightDir.value.copy(dir);
-      uniforms.uTrans.value = 1.2 * k;
+      uniforms.uTrans.value = 1.2 * preset.trans * k;
     },
   };
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clampDpr, computeSize, stepDelta, windowLight, dayPhase, dayState, windStrength,
   fitCamera, cameraDrift, dragToAngles, smoothTo, orbitPosition, CAMERA,
   timeName, shareText, captureFilename, chooseShareMethod,
-  QUALITY_LEVELS, createQualityMonitor } from './logic.js';
+  QUALITY_LEVELS, createQualityMonitor, CURTAIN_PRESETS, DEFAULT_CURTAIN_ID } from './logic.js';
 import { buildRoom } from './room.js';
 import { buildCurtain } from './curtain.js';
 import { buildOutside } from './outside.js';
@@ -50,6 +50,20 @@ scene.background = new THREE.Color(0x1a1a1f);
 const curtain = buildCurtain(scene, renderer);
 const light = buildLight(scene, QUALITY_LEVELS[0].dust);
 const windInput = document.getElementById('wind');
+
+// ---- カーテンの種類 ----
+const picker = document.getElementById('picker');
+function selectCurtain(id) {
+  curtain.setPreset(id);
+  for (const b of picker.children) b.setAttribute('aria-checked', String(b.dataset.id === id));
+}
+for (const p of CURTAIN_PRESETS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.id = p.id; b.textContent = p.name; b.setAttribute('role', 'radio');
+  b.addEventListener('click', () => selectCurtain(p.id));
+  picker.appendChild(b);
+}
+selectCurtain(DEFAULT_CURTAIN_ID);
 
 // ---- 品質切替：フレームレートが低いときだけ、段階的に軽くする ----
 const monitor = createQualityMonitor();
